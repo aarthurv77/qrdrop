@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>qrdrop — Envie arquivos do celular para o PC via QR code</title>
+  <style>
+    :root {
+      --bg: #fafafa;
+      --card: #ffffff;
+      --ink: #1d1d1f;
+      --muted: #5e5e64;
+      --line: #e3e3e8;
+      --accent: #2563eb;
+      --accent-ink: #ffffff;
+      --code-bg: #111318;
+      --code-ink: #e5e7eb;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111214;
+        --card: #1c1d21;
+        --ink: #f2f2f4;
+        --muted: #a1a1aa;
+        --line: #2e2f35;
+        --accent: #60a5fa;
+        --accent-ink: #0b1120;
+        --code-bg: #0b0c0f;
+        --code-ink: #e5e7eb;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    header {
+      border-bottom: 1px solid var(--line);
+      background: var(--card);
+    }
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+    nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 0;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 18px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+    .nav-links {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 14px;
+    }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .nav-links a:hover { color: var(--accent); }
+    .hero {
+      padding: 48px 0 40px;
+    }
+    h1 {
+      font-size: clamp(28px, 4vw, 40px);
+      line-height: 1.15;
+      margin: 0 0 12px;
+    }
+    .lead {
+      font-size: 18px;
+      color: var(--muted);
+      max-width: 680px;
+      margin: 0 0 24px;
+    }
+    .cta {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    a.btn {
+      display: inline-block;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--line);
+      color: var(--ink);
+      background: var(--card);
+    }
+    a.btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+    main { padding: 32px 0 64px; }
+    section { margin-bottom: 44px; }
+    h2 {
+      font-size: 22px;
+      margin: 0 0 14px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--line);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card h3 {
+      margin: 0 0 6px;
+      font-size: 16px;
+    }
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-ink);
+      padding: 16px;
+      border-radius: 12px;
+      overflow-x: auto;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      font-size: 14px;
+    }
+    th, td {
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+    }
+    tr:last-child td { border-bottom: none; }
+    .demo-box {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+    }
+    .demo-box img {
+      max-width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+    }
+    .note {
+      color: var(--muted);
+      font-size: 14px;
+    }
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 24px 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <nav aria-label="Navegação principal">
+        <a class="brand" href="#">qrdrop</a>
+        <div class="nav-links">
+          <a href="#como-funciona">Como funciona</a>
+          <a href="#demo">Demo</a>
+          <a href="#download">Como baixar</a>
+          <a href="#video">Vídeo</a>
+          <a href="#equipe">Equipe</a>
+          <a href="https://github.com/aarthurv77/qrdrop">GitHub</a>
+        </div>
+      </nav>
+      <div class="hero">
+        <h1>Mande fotos e arquivos do celular para o PC escaneando um QR code.</h1>
+        <p class="lead">
+          Sem cabo, sem WhatsApp e sem nuvem. Um único executável escrito em <strong>Go</strong> que sobe um servidor HTTP local, mostra um QR code no terminal e transfere múltiplos arquivos em paralelo pela sua rede Wi-Fi.
+        </p>
+        <div class="cta">
+          <a class="btn primary" href="https://github.com/aarthurv77/qrdrop/releases">Baixar última versão</a>
+          <a class="btn" href="https://github.com/aarthurv77/qrdrop">Ver código no GitHub</a>
+          <a class="btn" href="https://github.com/aarthurv77/qrdrop/blob/main/docs/analise-go.md">Análise da linguagem Go</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="como-funciona">
+      <h2>O que é e como funciona</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>1. Rode no PC</h3>
+          <p>Execute <code>qrdrop</code> no terminal. Ele descobre o IP local, gera um token de sessão aleatório e exibe o QR code.</p>
+        </div>
+        <div class="card">
+          <h3>2. Escaneie no celular</h3>
+          <p>A câmera abre a página web embutida diretamente no binário — sem instalar nenhum aplicativo no telefone.</p>
+        </div>
+        <div class="card">
+          <h3>3. Envio paralelo em streaming</h3>
+          <p>Os arquivos são enviados em paralelo, gravados sem carregar tudo na memória e validados com SHA-256 e progresso ao vivo (SSE).</p>
+        </div>
+        <div class="card">
+          <h3>4. Também PC → celular e PC → PC</h3>
+          <p>Use <code>-share</code> para o celular baixar arquivos do PC e <code>qrdrop send</code> para enviar pelo terminal entre computadores.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="demo">
+      <h2>Demonstração</h2>
+      <div class="demo-box">
+        <img src="assets/demo.gif" alt="Demonstração do qrdrop enviando arquivos do celular para o PC via QR code" onerror="this.style.display='none'; document.getElementById('demo-fallback').hidden = false;">
+        <div id="demo-fallback" hidden>
+          <p><strong>Preview do fluxo no terminal e no navegador</strong> (substituir por <code>site/assets/demo.gif</code> após gravar a demo):</p>
+          <pre style="text-align:left">$ qrdrop -dir ~/Fotos -max-size 2GB
+Escaneie com a câmera do celular (no mesmo Wi-Fi deste computador):
+[QR CODE]
+http://192.168.0.12:8080/?t=9f8c...
+
+Salvando em: /home/usuario/Fotos
+Ctrl+C para sair.
+
+18:04:11 recebendo IMG_2048.jpg (4.2 MB)
+18:04:12 OK        IMG_2048.jpg  4.2 MB em 1.1s (3.8 MB/s)  sha256 a31f0c...</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="download">
+      <h2>Como baixar</h2>
+      <p>
+        Baixe o binário pronto para o seu sistema operacional na página de
+        <a href="https://github.com/aarthurv77/qrdrop/releases">Releases do GitHub</a>.
+        Não é necessário instalar Go nem dependências externas.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Sistema</th>
+            <th>Arquitetura</th>
+            <th>Arquivo</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Windows</td><td>x86_64 / ARM64</td><td><code>qrdrop-windows-amd64.exe</code> · <code>qrdrop-windows-arm64.exe</code></td></tr>
+          <tr><td>Linux</td><td>x86_64 / ARM64</td><td><code>qrdrop-linux-amd64</code> · <code>qrdrop-linux-arm64</code></td></tr>
+          <tr><td>macOS</td><td>Apple Silicon / Intel</td><td><code>qrdrop-darwin-arm64</code> · <code>qrdrop-darwin-amd64</code></td></tr>
+        </tbody>
+      </table>
+      <p class="note">
+        No Linux e macOS, dê permissão de execução com <code>chmod +x qrdrop-*</code>. Você pode conferir a integridade do download usando o arquivo <code>SHA256SUMS.txt</code> publicado em cada release.
+      </p>
+    </section>
+
+    <section id="video">
+      <h2>Vídeo de apresentação</h2>
+      <div class="card">
+        <h3>CIC0093 – Linguagens de Programação (UnB, 2026/2)</h3>
+        <p>
+          O vídeo (≤ 10 min) apresenta a análise da linguagem Go (histórico, domínio, premissas de projeto e construtores aplicados no repositório) seguida da demonstração do <code>qrdrop</code> funcionando entre celular e computador.
+        </p>
+        <p style="margin-top:12px">
+          <strong>Link do vídeo:</strong> <em>em produção — acompanhar em <a href="https://github.com/aarthurv77/qrdrop/blob/main/docs/roteiro-video.md">docs/roteiro-video.md</a></em>
+        </p>
+      </div>
+    </section>
+
+    <section id="equipe">
+      <h2>Equipe</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Integrante</th>
+            <th>Papel principal</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Artur (<a href="https://github.com/aarthurv77">@aarthurv77</a>)</td><td>Estrutura inicial, CI, marcos e coordenação</td></tr>
+          <tr><td>Hendrick (<a href="https://github.com/Hendrickhmq">@Hendrickhmq</a>)</td><td>Backend HTTP, concorrência, segurança, CLI <code>send</code> e página mobile</td></tr>
+          <tr><td>Gustavo Choueiri (<a href="https://github.com/staann">@staann</a>)</td><td>Testes de streaming/concorrência, releases multiplataforma e exemplos da análise Go</td></tr>
+          <tr><td>Gabriel (<a href="https://github.com/Gabe-Faus">@Gabe-Faus</a>)</td><td>Análise da linguagem, site GitHub Pages, roteiro, relatório e descoberta mDNS</td></tr>
+          <tr><td>Antonio</td><td>Documentação, revisão e apresentação</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      Projeto final de <strong>CIC0093 – Linguagens de Programação</strong> (UnB, 2026/2, Prof. Marcelo Ladeira) ·
+      <a href="https://github.com/aarthurv77/qrdrop">Repositório</a> ·
+      <a href="https://github.com/aarthurv77/qrdrop/releases">Releases</a>
+    </div>
+  </footer>
+</body>
+</html>

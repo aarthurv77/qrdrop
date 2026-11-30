@@ -8,11 +8,37 @@ Este documento é a base do vídeo (máx. 10 min). A estrutura segue **exatament
 
 ## 1. Histórico e versão (0,5)
 
-- [ ] Origem: Google, 2007; Robert Griesemer, Rob Pike, Ken Thompson
-- [ ] Motivação: builds lentos de C++, dificuldade com concorrência em servidores, complexidade das linguagens da época
-- [ ] Marcos: anúncio público (2009), Go 1.0 e a promessa de compatibilidade (2012), módulos (1.11–1.16), generics (1.18)
-- [ ] Versão usada no projeto: _preencher (ver `go.mod`)_
-- [ ] Fontes: _preencher_
+### Origem e motivação
+
+A linguagem **Go** começou a ser projetada no Google em **setembro de 2007** por **Robert Griesemer**, **Rob Pike** e **Ken Thompson**, com o objetivo de resolver gargalos práticos de engenharia de software em larga escala:
+
+- **Compilação lenta:** sistemas de servidor em C++ levavam minutos ou dezenas de minutos para compilar, prejudicando o ciclo de desenvolvimento.
+- **Concorrência em hardware *multicore*:** servidores de rede precisavam aproveitar múltiplos núcleos sem a fragilidade de *threads* e travas manuais em C/C++ ou Java.
+- **Complexidade acidental:** as linguagens dominantes na época acumulavam dezenas de recursos sobrepostos e hierarquias profundas de classes, dificultando a leitura em equipes grandes.
+
+### Marcos históricos
+
+| Ano | Versão / Marco | Relevância |
+|---|---|---|
+| 2007 | Início do projeto no Google | Primeiros rascunhos da especificação por Griesemer, Pike e Thompson. |
+| 2009 | Anúncio público (*open source*) | Lançamento em novembro de 2009 sob licença BSD, com foco em compilação rápida e goroutines. |
+| 2012 | **Go 1.0** e promessa de compatibilidade | Estabilização da sintaxe e da biblioteca padrão; garantia de compatibilidade retroativa para programas escritos em Go 1.x. |
+| 2015 | Go 1.5 | Compilador e *runtime* reescritos integralmente em Go (*self-hosting*), eliminando código C da *toolchain*. |
+| 2018–2021 | Módulos (`go.mod`, Go 1.11–1.16) | Gerenciamento de dependências versionadas fora de `GOPATH`, tornado padrão no Go 1.16. |
+| 2022 | Go 1.18 | Introdução de *generics* (parâmetros de tipo) e suporte nativo a *fuzzing* na `testing` (usado em `FuzzSafeName` no `qrdrop`). |
+| 2024 | **Go 1.22** | Roteamento por método HTTP e parâmetros de caminho diretamente no `net/http.ServeMux` e correção do escopo da variável de laço `for`. |
+
+### Versão usada no projeto
+
+O `qrdrop` declara `go 1.22` em [go.mod](../go.mod) e utiliza diretamente recursos dessa versão, como os padrões com método e parâmetro no `ServeMux` (`"GET /{$}"`, `"POST /upload"`, `"GET /download/{name}"` com `r.PathValue("name")`) em [server.go](../internal/server/server.go) e [download.go](../internal/server/download.go), além de *fuzzing* nativo em [storage_test.go](../internal/storage/storage_test.go). A única dependência externa direta é `github.com/mdp/qrterminal/v3` para desenhar o QR code no terminal; o restante apoia-se na biblioteca padrão.
+
+### Fontes
+
+- Rob Pike, *Go at Google: Language Design in the Service of Software Engineering* (SPLASH 2012) — <https://go.dev/talks/2012/splash.article>
+- The Go Authors, *Frequently Asked Questions (FAQ)* — <https://go.dev/doc/faq>
+- The Go Authors, *Go 1 and the Future of Go Programs* — <https://go.dev/doc/go1compat>
+- The Go Authors, *Go 1.22 Release Notes* — <https://go.dev/doc/go1.22>
+- The Go Authors, *Release History* — <https://go.dev/doc/devel/release>
 
 ## 2. Domínio de aplicação, usuário característico e premissas de projeto (1,5)
 

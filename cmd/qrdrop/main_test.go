@@ -106,6 +106,15 @@ func TestPickIP(t *testing.T) {
 	}
 }
 
+func TestFormatURL(t *testing.T) {
+	if got := formatURL("qrdrop.local", 80, "abc"); got != "http://qrdrop.local/?t=abc" {
+		t.Errorf("formatURL porta 80 = %q", got)
+	}
+	if got := formatURL("192.168.0.12", 8080, "abc"); got != "http://192.168.0.12:8080/?t=abc" {
+		t.Errorf("formatURL porta 8080 = %q", got)
+	}
+}
+
 func TestNewToken(t *testing.T) {
 	a, err1 := newToken()
 	b, err2 := newToken()

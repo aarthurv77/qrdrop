@@ -22,6 +22,18 @@ Site do projeto: <https://aarthurv77.github.io/qrdrop/>
 
 O celular não instala nada: usa o navegador. O PC roda um único binário, que já traz a página web dentro dele.
 
+## Download
+
+Baixe o binário do seu sistema na página de [Releases](https://github.com/aarthurv77/qrdrop/releases) e rode no terminal. Não é preciso instalar Go nem nada além dele.
+
+| Sistema | Arquivo |
+|---|---|
+| Windows | `qrdrop-windows-amd64.exe` (ARM: `qrdrop-windows-arm64.exe`) |
+| Linux | `qrdrop-linux-amd64` (ARM: `qrdrop-linux-arm64`) |
+| macOS | `qrdrop-darwin-arm64` (Apple Silicon) ou `qrdrop-darwin-amd64` (Intel) |
+
+No Linux e no macOS, dê permissão de execução antes: `chmod +x qrdrop-*`. O `SHA256SUMS.txt` da Release serve para conferir o download (`sha256sum -c SHA256SUMS.txt`).
+
 ## Uso
 
 ```bash
@@ -60,6 +72,15 @@ go test -run=^$ -bench=. ./internal/server              # vazão do upload em MB
 ./scripts/build.sh v1.0.0  # binários para Windows, Linux e macOS em dist/
 ```
 
+### Publicar uma versão
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+A tag dispara o workflow [`release.yml`](.github/workflows/release.yml): os testes rodam em Windows, Linux e macOS e, se passarem, o `scripts/build.sh` gera os binários, que vão para uma Release nova junto com o `SHA256SUMS.txt`.
+
 ## Documentação
 
 | Documento | Conteúdo |
@@ -72,13 +93,15 @@ go test -run=^$ -bench=. ./internal/server              # vazão do upload em MB
 
 ## Equipe
 
-| Integrante | Papel principal |
-|---|---|
-| _nome_ | Backend HTTP e arquivos |
-| _nome_ | Concorrência, progresso e segurança |
-| _nome_ | Frontend mobile e QR code |
-| _nome_ | Análise da linguagem e vídeo |
-| _nome_ | Build, CI, site e coordenação |
+| Integrante | Papel principal | Issues |
+|---|---|---|
+| Hendrick ([@Hendrickhmq](https://github.com/Hendrickhmq)) | Backend, concorrência e frontend | #2 servidor, #3 upload, #4 IP local, #5 QR code, #6 página mobile, #8 token, #9 hub de progresso, #11 SSE, #12 nomes seguros, #13 embed, #14 testes com httptest, #16 Ctrl+C, #23 PC → celular |
+| Gustavo Choueiri | Testes, build/CI e análise da linguagem | #1 tabela da equipe no README, #3 teste com arquivo de 150 MB, #9 teste com 50 uploads simultâneos, #15 releases multiplataforma, #19 construtores e exemplos de código |
+| Artur | Estrutura do projeto, CI e coordenação | #1 repositório, `go.mod`, CI, documentação inicial e criação das issues e marcos |
+| Gabriel | _a definir_ | |
+| Antonio | _a definir_ | |
+
+Algumas issues têm mais de um autor: na #1, Artur montou o repositório e Gustavo preencheu a tabela da equipe; na #3 e na #9, Hendrick implementou o upload e o hub, e Gustavo escreveu os testes que faltavam para cumprir os critérios de aceite. O histórico de issues e PRs é o registro detalhado do que cada um fez.
 
 ## Referências
 

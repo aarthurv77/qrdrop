@@ -4,6 +4,7 @@
 
 Projeto final da disciplina **CIC0093 – Linguagens de Programação** (UnB, 2026/2, Prof. Marcelo Ladeira).
 Linguagem do projeto: **Go**.
+Site do projeto: <https://aarthurv77.github.io/qrdrop/>
 
 ## Como funciona
 

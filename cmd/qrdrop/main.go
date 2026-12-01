@@ -26,6 +26,7 @@ import (
 	"unicode/utf8"
 
 	"qrdrop/internal/client"
+	"qrdrop/internal/mdns"
 	"qrdrop/internal/netutil"
 	"qrdrop/internal/progress"
 	"qrdrop/internal/server"
@@ -65,6 +66,8 @@ func runReceive(args []string) error {
 	var shared stringList
 	fs.Var(&shared, "share", "arquivo ou pasta que o celular pode baixar (pode repetir)")
 	ttl := fs.Duration("ttl", 0, "validade do link, ex.: 30m, 2h (0 = até apertar Ctrl+C)")
+	mdnsEnabled := fs.Bool("mdns", true, "anuncia qrdrop.local na rede via mDNS")
+	browser := fs.Bool("browser", false, "abre o QR grande no navegador deste PC (bom pra projetor)")
 	showVersion := fs.Bool("version", false, "mostra a versão e sai")
 	fs.Usage = func() {
 		out := fs.Output()
@@ -117,7 +120,9 @@ func runReceive(args []string) error {
 	if *ttl > 0 {
 		expiresAt = time.Now().Add(*ttl)
 		var cancel context.CancelFunc
-		ctx, cancel = context.WithDeadline(ctx, expiresAt) // contexto filho: o que vencer primeiro
+		// Contexto filho: o que vencer primeiro. wallDeadline em vez de
+		// context.WithDeadline para o prazo valer mesmo se o PC suspender.
+		ctx, cancel = wallDeadline(ctx, expiresAt, time.Second)
 		defer cancel()
 	}
 
@@ -149,8 +154,31 @@ func runReceive(args []string) error {
 	httpSrv := &http.Server{Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	httpSrv.RegisterOnShutdown(srv.CloseEvents) // derruba os SSE, senão o Shutdown espera por eles
 
-	url := fmt.Sprintf("http://%s/?t=%s", net.JoinHostPort(ip.String(), strconv.Itoa(actualPort)), token)
-	printBanner(url, ip, *dir, catalog, int64(maxSize), expiresAt)
+	url := formatURL(ip.String(), actualPort, token)
+	var altURL string
+	var mdnsResp *mdns.Responder
+	if *mdnsEnabled && !ip.IsLoopback() {
+		r, err := mdns.Start(ctx, mdns.Config{
+			Host: mdns.DefaultHost,
+			IP:   ip,
+			Port: actualPort,
+		})
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "qrdrop: aviso: mDNS desativado (%v)\n", err)
+		} else {
+			mdnsResp = r
+			altURL = formatURL(mdns.DefaultHost, actualPort, token)
+		}
+	}
+	printBanner(url, altURL, ip, *dir, catalog, int64(maxSize), expiresAt)
+	if *browser {
+		cleanup, err := openQRPage(url)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "qrdrop: aviso: não deu pra abrir o QR no navegador (%v)\n", err)
+		} else {
+			defer cleanup()
+		}
+	}
 
 	// Desligamento gracioso: no Ctrl+C (ou quando o -ttl vence) o servidor
 	// para de aceitar conexões e espera até 5 s os envios em andamento.
@@ -166,10 +194,13 @@ func runReceive(args []string) error {
 		return err
 	}
 	<-shutdownDone
+	if mdnsResp != nil {
+		mdnsResp.Wait()
+	}
 	stopHub()      // o hub fecha o channel do Reporter...
 	<-reporterDone // ...e esperamos ele imprimir as últimas linhas
 
-	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+	if errors.Is(context.Cause(ctx), context.DeadlineExceeded) {
 		fmt.Println("\nO link expirou (-ttl).")
 	}
 	st := srv.Stats()
@@ -218,10 +249,20 @@ func pickIP(flagValue string) (net.IP, error) {
 	return ip.To4(), nil
 }
 
-func printBanner(url string, ip net.IP, dir string, catalog []share.File, maxSize int64, expiresAt time.Time) {
+func formatURL(host string, port int, token string) string {
+	if port == 80 {
+		return fmt.Sprintf("http://%s/?t=%s", host, token)
+	}
+	return fmt.Sprintf("http://%s/?t=%s", net.JoinHostPort(host, strconv.Itoa(port)), token)
+}
+
+func printBanner(url, altURL string, ip net.IP, dir string, catalog []share.File, maxSize int64, expiresAt time.Time) {
 	fmt.Println("Escaneie com a câmera do celular (no mesmo Wi-Fi deste computador):")
 	printQR(os.Stdout, url, enableANSI())
 	fmt.Println(url)
+	if altURL != "" {
+		fmt.Println("Alternativa (mDNS):", altURL)
+	}
 	fmt.Println()
 
 	if abs, err := filepath.Abs(dir); err == nil {

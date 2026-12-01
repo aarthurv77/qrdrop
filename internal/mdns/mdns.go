@@ -26,6 +26,7 @@ const (
 	serviceType     = "_http._tcp.local"
 	servicesMeta    = "_services._dns-sd._udp.local"
 	defaultTTL      = 120
+	legacyTTL       = 10 // máximo para resposta a resolvedor simples (RFC 6762, 6.7)
 	announceDelay   = 250 * time.Millisecond
 	multicastIPv4   = "224.0.0.251"
 	multicastPort   = 5353
@@ -186,6 +187,15 @@ func (r *Responder) readLoop() {
 		if !ok || len(questions) == 0 {
 			continue
 		}
+		// Pergunta vinda de uma porta que não é a 5353: é um resolvedor simples
+		// (o do Android, por exemplo), que só escuta na porta de onde perguntou.
+		// A resposta tem que ir direto pra ele, não pro grupo multicast.
+		if udp, ok := src.(*net.UDPAddr); ok && udp.Port != multicastPort {
+			if pkt := r.legacyResponse(buf[:n], questions); pkt != nil {
+				_, _ = r.conn.WriteTo(pkt, src) // resposta UDP é melhor esforço, como as outras
+			}
+			continue
+		}
 		multiPkt, uniPkt := r.BuildResponse(questions, defaultTTL)
 		if len(multiPkt) > 0 {
 			_, _ = r.conn.WriteTo(multiPkt, r.dest) // resposta UDP multicast é melhor esforço
@@ -194,6 +204,37 @@ func (r *Responder) readLoop() {
 			_, _ = r.conn.WriteTo(uniPkt, src) // resposta UDP unicast é melhor esforço
 		}
 	}
+}
+
+// legacyResponse monta a resposta para um resolvedor simples: mesmo ID da
+// pergunta, a pergunta repetida, TTL de no máximo 10 s e sem o bit de
+// cache-flush (RFC 6762, seção 6.7). Devolve nil se nada for sobre o qrdrop.
+func (r *Responder) legacyResponse(query []byte, questions []Question) []byte {
+	var spec responseSpec
+	for _, q := range questions {
+		r.matchQuestion(q, &spec)
+	}
+	if spec.empty() {
+		return nil
+	}
+	body, err := r.encodeSpecClass(spec, legacyTTL, classIN)
+	if err != nil {
+		return nil
+	}
+	pkt := make([]byte, 12, len(body)+64)
+	copy(pkt[0:2], query[0:2])  // mesmo ID da pergunta
+	copy(pkt[2:12], body[2:12]) // flags e contadores da resposta
+	binary.BigEndian.PutUint16(pkt[4:6], uint16(len(questions)))
+	for _, q := range questions {
+		name, err := encodeName(q.Name)
+		if err != nil {
+			return nil
+		}
+		pkt = append(pkt, name...)
+		pkt = binary.BigEndian.AppendUint16(pkt, q.Type)
+		pkt = binary.BigEndian.AppendUint16(pkt, classIN)
+	}
+	return append(pkt, body[12:]...)
 }
 
 func normalizeConfig(cfg Config) (Config, error) {
@@ -354,6 +395,13 @@ func (r *Responder) buildFullPacket(ttl uint32) ([]byte, error) {
 }
 
 func (r *Responder) encodeSpec(spec responseSpec, ttl uint32) ([]byte, error) {
+	return r.encodeSpecClass(spec, ttl, classCacheFlush)
+}
+
+// encodeSpecClass é o encodeSpec com a classe dos registros A, SRV e TXT
+// escolhida por quem chama: classCacheFlush no mDNS normal, classIN na
+// resposta a resolvedor simples.
+func (r *Responder) encodeSpecClass(spec responseSpec, ttl uint32, uniqueClass uint16) ([]byte, error) {
 	var answers, additionals [][]byte
 
 	if spec.ansMetaPTR {
@@ -371,39 +419,39 @@ func (r *Responder) encodeSpec(spec responseSpec, ttl uint32) ([]byte, error) {
 		answers = append(answers, rr)
 	}
 	if spec.ansSRV {
-		rr, err := encodeSRV(r.serviceInst, r.host, r.port, classCacheFlush, ttl)
+		rr, err := encodeSRV(r.serviceInst, r.host, r.port, uniqueClass, ttl)
 		if err != nil {
 			return nil, err
 		}
 		answers = append(answers, rr)
 	} else if spec.addSRV {
-		rr, err := encodeSRV(r.serviceInst, r.host, r.port, classCacheFlush, ttl)
+		rr, err := encodeSRV(r.serviceInst, r.host, r.port, uniqueClass, ttl)
 		if err != nil {
 			return nil, err
 		}
 		additionals = append(additionals, rr)
 	}
 	if spec.ansTXT {
-		rr, err := encodeTXT(r.serviceInst, "path=/", classCacheFlush, ttl)
+		rr, err := encodeTXT(r.serviceInst, "path=/", uniqueClass, ttl)
 		if err != nil {
 			return nil, err
 		}
 		answers = append(answers, rr)
 	} else if spec.addTXT {
-		rr, err := encodeTXT(r.serviceInst, "path=/", classCacheFlush, ttl)
+		rr, err := encodeTXT(r.serviceInst, "path=/", uniqueClass, ttl)
 		if err != nil {
 			return nil, err
 		}
 		additionals = append(additionals, rr)
 	}
 	if spec.ansA {
-		rr, err := encodeA(r.host, r.ip4, classCacheFlush, ttl)
+		rr, err := encodeA(r.host, r.ip4, uniqueClass, ttl)
 		if err != nil {
 			return nil, err
 		}
 		answers = append(answers, rr)
 	} else if spec.addA {
-		rr, err := encodeA(r.host, r.ip4, classCacheFlush, ttl)
+		rr, err := encodeA(r.host, r.ip4, uniqueClass, ttl)
 		if err != nil {
 			return nil, err
 		}

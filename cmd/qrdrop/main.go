@@ -120,7 +120,9 @@ func runReceive(args []string) error {
 	if *ttl > 0 {
 		expiresAt = time.Now().Add(*ttl)
 		var cancel context.CancelFunc
-		ctx, cancel = context.WithDeadline(ctx, expiresAt) // contexto filho: o que vencer primeiro
+		// Contexto filho: o que vencer primeiro. wallDeadline em vez de
+		// context.WithDeadline para o prazo valer mesmo se o PC suspender.
+		ctx, cancel = wallDeadline(ctx, expiresAt, time.Second)
 		defer cancel()
 	}
 
@@ -198,7 +200,7 @@ func runReceive(args []string) error {
 	stopHub()      // o hub fecha o channel do Reporter...
 	<-reporterDone // ...e esperamos ele imprimir as últimas linhas
 
-	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+	if errors.Is(context.Cause(ctx), context.DeadlineExceeded) {
 		fmt.Println("\nO link expirou (-ttl).")
 	}
 	st := srv.Stats()

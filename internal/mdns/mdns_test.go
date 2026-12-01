@@ -198,3 +198,67 @@ func TestServeConnRespondsAndSaysGoodbye(t *testing.T) {
 		t.Error("esperava pacote de despedida ao cancelar o contexto")
 	}
 }
+
+// Resolvedores simples (como o do Android) perguntam de uma porta qualquer,
+// sem o bit QU, e só escutam nessa porta. A resposta tem que ir direto pra
+// eles, com o mesmo ID da pergunta, a pergunta repetida, TTL de até 10 s e
+// sem o bit de cache-flush (RFC 6762, seção 6.7).
+func TestServeConnRespondeResolvedorSimples(t *testing.T) {
+	srvConn, err := net.ListenPacket("udp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	grupo, err := net.ListenPacket("udp4", "127.0.0.1:0") // faz o papel do grupo multicast
+	if err != nil {
+		srvConn.Close()
+		t.Fatal(err)
+	}
+	defer grupo.Close()
+	celular, err := net.ListenPacket("udp4", "127.0.0.1:0") // porta aleatória, como no Android
+	if err != nil {
+		srvConn.Close()
+		t.Fatal(err)
+	}
+	defer celular.Close()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	resp, err := ServeConn(ctx, srvConn, grupo.LocalAddr(), Config{IP: net.IPv4(192, 168, 0, 12), Port: 8080})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { cancel(); resp.Wait() }()
+
+	q := buildTestQuery([]string{"qrdrop.local"}, typeA, classIN)
+	binary.BigEndian.PutUint16(q[0:2], 0x1234)
+	if _, err := celular.WriteTo(q, srvConn.LocalAddr()); err != nil {
+		t.Fatal(err)
+	}
+
+	buf := make([]byte, 2048)
+	_ = celular.SetReadDeadline(time.Now().Add(2 * time.Second))
+	n, _, err := celular.ReadFrom(buf)
+	if err != nil {
+		t.Fatalf("o celular não recebeu resposta: %v", err)
+	}
+	got := buf[:n]
+	if id := binary.BigEndian.Uint16(got[0:2]); id != 0x1234 {
+		t.Errorf("ID = %#04x, queria 0x1234 (o mesmo da pergunta)", id)
+	}
+	if qd := binary.BigEndian.Uint16(got[4:6]); qd != 1 {
+		t.Errorf("QDCount = %d, queria 1 (a pergunta repetida)", qd)
+	}
+	if an := binary.BigEndian.Uint16(got[6:8]); an != 1 {
+		t.Errorf("ANCount = %d, queria 1", an)
+	}
+	if !bytes.HasSuffix(got, []byte{192, 168, 0, 12}) {
+		t.Fatal("a resposta não traz o IP anunciado")
+	}
+	// Fim do registro A: tipo(2) classe(2) TTL(4) tamanho(2) IP(4).
+	rr := got[len(got)-14:]
+	if class := binary.BigEndian.Uint16(rr[2:4]); class != classIN {
+		t.Errorf("classe = %#04x, queria 0x0001 (sem cache-flush)", class)
+	}
+	if ttl := binary.BigEndian.Uint32(rr[4:8]); ttl > 10 {
+		t.Errorf("TTL = %d, queria no máximo 10", ttl)
+	}
+}

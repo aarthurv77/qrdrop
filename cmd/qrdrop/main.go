@@ -67,6 +67,7 @@ func runReceive(args []string) error {
 	fs.Var(&shared, "share", "arquivo ou pasta que o celular pode baixar (pode repetir)")
 	ttl := fs.Duration("ttl", 0, "validade do link, ex.: 30m, 2h (0 = até apertar Ctrl+C)")
 	mdnsEnabled := fs.Bool("mdns", true, "anuncia qrdrop.local na rede via mDNS")
+	browser := fs.Bool("browser", false, "abre o QR grande no navegador deste PC (bom pra projetor)")
 	showVersion := fs.Bool("version", false, "mostra a versão e sai")
 	fs.Usage = func() {
 		out := fs.Output()
@@ -168,6 +169,14 @@ func runReceive(args []string) error {
 		}
 	}
 	printBanner(url, altURL, ip, *dir, catalog, int64(maxSize), expiresAt)
+	if *browser {
+		cleanup, err := openQRPage(url)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "qrdrop: aviso: não deu pra abrir o QR no navegador (%v)\n", err)
+		} else {
+			defer cleanup()
+		}
+	}
 
 	// Desligamento gracioso: no Ctrl+C (ou quando o -ttl vence) o servidor
 	// para de aceitar conexões e espera até 5 s os envios em andamento.

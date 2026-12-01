@@ -52,9 +52,11 @@ Celular ou outro computador também podem abrir a URL do QR no navegador e arras
 
 `qrdrop -h` lista todas as opções. No Ctrl+C (ou quando o `-ttl` vence) o qrdrop espera os envios em andamento terminarem e mostra um resumo.
 
-**Dicas para a demo:** no Windows, permita o qrdrop no firewall na primeira vez (inclusive em redes públicas). Wi-Fi de faculdade costuma bloquear um aparelho de falar com outro: o mais seguro é ligar o roteador do celular e conectar o notebook nele.
+**Dicas para a demo:** no Windows, permita o qrdrop no firewall na primeira vez (inclusive em redes públicas). No Ubuntu com o firewall ligado, libere a porta: `sudo ufw allow 8080/tcp`. Wi-Fi de faculdade costuma bloquear um aparelho de falar com outro: o mais seguro é ligar o roteador do celular e conectar o notebook nele.
 
 No iPhone, se o Safari disser que o pedido era para "uma URL http com apenas https ativado", desligue Ajustes > Apps > Safari > Aviso de Conexão Não Segura (ou abra o endereço no Chrome ou no Firefox). O qrdrop usa http, e esse ajuste faz o Safari recusar qualquer endereço http.
+
+O endereço `qrdrop.local` (mDNS) é só uma alternativa ao IP. No Android, o Chrome e o Samsung Internet tentam abrir esse endereço em https e dão `ERR_SSL_PROTOCOL_ERROR`. Nesse caso, use o link do QR, que tem o IP.
 
 ## Desenvolvimento
 

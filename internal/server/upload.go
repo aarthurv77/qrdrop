@@ -145,8 +145,7 @@ func validSHA256(s string) bool {
 func (s *Server) save(id, name string, total int64, src io.Reader, wantHash string) (res UploadResult, err error) {
 	s.saving.Add(1) // Wait espera por este Done
 	defer s.saving.Done()
-	s.active.Add(1)
-	defer s.active.Add(-1)
+	s.active.Add(1) // quem diminui é o defer do desfecho, logo abaixo
 
 	res.Name = storage.SafeName(name)
 	var path string // fica vazio se nem deu para criar o arquivo
@@ -167,6 +166,10 @@ func (s *Server) save(id, name string, total int64, src io.Reader, wantHash stri
 			s.received.Add(1)
 			s.bytes.Add(res.Size)
 		}
+		// Diminui antes de publicar: quem recebe o evento final já vê o Active
+		// certo. Com um defer separado (registrado antes, roda depois), o evento
+		// saía com o upload ainda contado como ativo.
+		s.active.Add(-1)
 		s.cfg.Hub.Publish(ev)
 	}()
 

@@ -67,6 +67,7 @@ func runReceive(args []string) error {
 	fs.Var(&shared, "share", "arquivo ou pasta que o celular pode baixar (pode repetir)")
 	ttl := fs.Duration("ttl", 0, "validade do link, ex.: 30m, 2h (0 = até apertar Ctrl+C)")
 	mdnsEnabled := fs.Bool("mdns", true, "anuncia qrdrop.local na rede via mDNS")
+	browser := fs.Bool("browser", false, "abre o QR grande no navegador deste PC (bom pra projetor)")
 	showVersion := fs.Bool("version", false, "mostra a versão e sai")
 	fs.Usage = func() {
 		out := fs.Output()
@@ -119,7 +120,9 @@ func runReceive(args []string) error {
 	if *ttl > 0 {
 		expiresAt = time.Now().Add(*ttl)
 		var cancel context.CancelFunc
-		ctx, cancel = context.WithDeadline(ctx, expiresAt) // contexto filho: o que vencer primeiro
+		// Contexto filho: o que vencer primeiro. wallDeadline em vez de
+		// context.WithDeadline para o prazo valer mesmo se o PC suspender.
+		ctx, cancel = wallDeadline(ctx, expiresAt, time.Second)
 		defer cancel()
 	}
 
@@ -168,6 +171,14 @@ func runReceive(args []string) error {
 		}
 	}
 	printBanner(url, altURL, ip, *dir, catalog, int64(maxSize), expiresAt)
+	if *browser {
+		cleanup, err := openQRPage(url)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "qrdrop: aviso: não deu pra abrir o QR no navegador (%v)\n", err)
+		} else {
+			defer cleanup()
+		}
+	}
 
 	// Desligamento gracioso: no Ctrl+C (ou quando o -ttl vence) o servidor
 	// para de aceitar conexões e espera até 5 s os envios em andamento.
@@ -189,7 +200,7 @@ func runReceive(args []string) error {
 	stopHub()      // o hub fecha o channel do Reporter...
 	<-reporterDone // ...e esperamos ele imprimir as últimas linhas
 
-	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+	if errors.Is(context.Cause(ctx), context.DeadlineExceeded) {
 		fmt.Println("\nO link expirou (-ttl).")
 	}
 	st := srv.Stats()

@@ -40,6 +40,9 @@
     .actions { margin-top:8px; }
     .actions:empty { display:none; }
     #shared li .row { gap:12px; }
+    #text-form { display:flex; gap:8px; margin-top:12px; align-items:flex-start; }
+    #text-form textarea { flex:1; min-width:0; min-height:42px; font:inherit; padding:8px 10px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--ink); resize:vertical; }
+    #text-form button { padding:10px 12px; }
   </style>
 </head>
 <body>
@@ -53,6 +56,11 @@
     <strong>Escolher arquivos</strong> ou arraste aqui
     <input id="pick" type="file" multiple>
   </label>
+
+  <form id="text-form">
+    <textarea id="text" rows="1" aria-label="Texto para mandar ao computador" placeholder="Ou cole um texto ou link"></textarea>
+    <button type="submit">Enviar texto</button>
+  </form>
 
   <p id="summary" aria-live="polite"></p>
   <ul id="list"></ul>
@@ -116,6 +124,18 @@
   drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
   drop.ondragleave = () => drop.classList.remove("over");
   drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); enqueue(e.dataTransfer.files); };
+
+  // Texto (um link, por exemplo) vira um arquivo .txt e vai pelo mesmo caminho
+  // dos outros arquivos: token, limite de tamanho, progresso e SHA-256 iguais.
+  document.getElementById("text-form").onsubmit = (e) => {
+    e.preventDefault();
+    const box = document.getElementById("text");
+    const text = box.value.trim();
+    if (!text) return;
+    const hora = new Date().toTimeString().slice(0, 8).replaceAll(":", "");
+    enqueue([new File([text + "\n"], "texto-" + hora + ".txt", { type: "text/plain" })]);
+    box.value = "";
+  };
 
   function enqueue(files) {
     for (const file of files) {

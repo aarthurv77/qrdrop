@@ -67,6 +67,7 @@
   // Quantos uploads ao mesmo tempo. Com o SSE são 5 conexões: em HTTP/1.1
   // o navegador abre no máximo 6 por servidor, e a sexta fica para os downloads.
   const PARALLEL = 4;
+  const COPY_LIMIT = 50 * 1024 * 1024; // até aqui o arquivo é lido logo ao ser escolhido
   const token = new URLSearchParams(location.search).get("t") || "";
   const q = "?t=" + encodeURIComponent(token);
   let maxSize = 0;           // limite por arquivo informado pelo servidor (0 = sem limite)
@@ -127,6 +128,11 @@
         continue;
       }
       setState(item, "queued", "na fila");
+      // No Android, arquivo do Google Drive às vezes só dá pra ler logo depois
+      // de escolhido. Se for pequeno, já lê agora e manda essa cópia.
+      item.ready = file.size <= COPY_LIMIT
+        ? file.arrayBuffer().then((b) => { item.file = new File([b], file.name, { type: file.type }); }, () => {})
+        : Promise.resolve();
       queue.push(item);
     }
     next();
@@ -136,13 +142,15 @@
   function next() {
     while (running < PARALLEL && queue.length > 0) {
       const item = queue.shift();
-      if (item.state === "queued") start(item);
+      if (item.state === "queued") {
+        running++; // reserva a vaga já; o envio começa quando a cópia estiver pronta
+        item.ready.then(() => start(item));
+      }
     }
     summary();
   }
 
   function start(item) {
-    running++;
     item.id = Math.random().toString(16).slice(2) + Date.now().toString(16);
     byId.set(item.id, item);
     item.serverBytes = 0;
@@ -171,7 +179,14 @@
         finish(item, "err", (xhr.responseText || xhr.statusText).trim(), true);
       }
     };
-    xhr.onerror = () => finish(item, "err", "a conexão caiu (o celular saiu do Wi-Fi ou o qrdrop foi fechado)", true);
+    // Se nada chegou a sair, pode ser que o celular nem consiga ler o arquivo
+    // (no Android, arquivo que tá só no Google Drive). Aí o problema não é a rede.
+    xhr.onerror = () => {
+      const lost = () => finish(item, "err", "a conexão caiu (o celular saiu do Wi-Fi ou o qrdrop foi fechado)", true);
+      if (item.sentBytes > 0) return lost();
+      item.file.slice(0, 1).arrayBuffer().then(lost, () =>
+        finish(item, "err", "não deu pra ler o arquivo no celular (se ele tá no Google Drive, baixe antes)", false));
+    };
     xhr.onabort = () => finish(item, "canceled", "cancelado", true);
     xhr.onloadend = () => { running--; byId.delete(item.id); next(); };
     setState(item, "sending", "0%", "Cancelar", () => xhr.abort());

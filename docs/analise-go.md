@@ -259,7 +259,7 @@ CGO_ENABLED=0 GOOS=darwin  GOARCH=arm64 go build -o dist/qrdrop-darwin-arm64    
 
 ### 5.1 Tratamento de erro verboso
 
-No qrdrop são 30 `if err != nil` em umas 1.400 linhas de código (sem contar os testes). Na função `run` do [main.go](../cmd/qrdrop/main.go) aparecem três seguidos, e todos só repassam o erro:
+No qrdrop são 57 `if err != nil` em pouco mais de 2.000 linhas de código (sem contar os testes). Na função `runReceive` do [main.go](../cmd/qrdrop/main.go) aparecem três seguidos, e todos só repassam o erro:
 
 ```go
 catalog, err := share.Collect(shared)

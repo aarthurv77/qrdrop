@@ -49,7 +49,7 @@ Tempo total: uns 10 min (ajustar quando o professor confirmar o tempo). Cada um 
 
 ## 6. Pontos fracos (Arthur, 1:00)
 
-- Erro verboso: 30 `if err != nil` no código. Fica claro onde falha, mas polui a leitura.
+- Erro verboso: 57 `if err != nil` no código. Fica claro onde falha, mas polui a leitura.
 - Generics chegaram tarde (2022). Não tem set na biblioteca padrão, então o hub usa `map[chan Event]struct{}`.
 - Coletor de lixo: não serve pra quem precisa de latência muito baixa. Pra gente não pesou, o gargalo é a rede.
 - Sem enum nem tipo soma: o estado do upload virou `Done`, `Err` e `SHA256` soltos no `Event`.

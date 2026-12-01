@@ -58,11 +58,12 @@ Tempo total: uns 10 min (ajustar quando o professor confirmar o tempo). Cada um 
 
 ## 7. Demo ao vivo (Hendrick, 1:45)
 
-1. Rodar `qrdrop -share exemplo.pdf` no PC.
+1. Rodar `qrdrop -browser -share exemplo.pdf` no PC. O `-browser` abre o QR grande no navegador, que é o que vai no projetor.
 2. Escanear o QR com o celular.
-3. Mandar 3 fotos de uma vez: barras no celular, linhas chegando no terminal. Usar fotos da galeria. Arquivo que tá só no Google Drive não sobe pelo Android.
-4. Baixar o `exemplo.pdf` no celular.
-5. Ctrl+C e mostrar o resumo.
+3. Mandar 3 fotos de uma vez: barras no celular, linhas chegando no terminal. Usar fotos da galeria (arquivo do Google Drive até 50 MB também vai, mas a galeria é mais garantida).
+4. Colar um link na caixa de texto e enviar: chega no PC como `texto-....txt`.
+5. Baixar o `exemplo.pdf` no celular.
+6. Ctrl+C e mostrar o resumo.
 
 Plano B: se o Wi-Fi da sala isolar os aparelhos, usar o roteador do celular. Se nada funcionar, passar o trecho da demo do vídeo.
 
@@ -75,6 +76,7 @@ Plano B: se o Wi-Fi da sala isolar os aparelhos, usar o roteador do celular. Se 
 
 - [ ] Não usar o Wi-Fi da UnB: ele isola os aparelhos e o celular não acha o PC (`ERR_ADDRESS_UNREACHABLE`). Usar o roteador do celular
 - [ ] Liberar a porta no firewall do PC que vai apresentar (no Ubuntu: `sudo ufw allow 8080/tcp`)
+- [ ] Não mostrar o `qrdrop.local` no Chrome do Android: ele tenta abrir em https e dá erro. Usar o QR (IP)
 - [ ] Fonte do terminal grande
 - [ ] Binário da release baixado no PC que vai apresentar
 - [ ] Vídeo aberto, caso a demo falhe
@@ -105,3 +107,11 @@ Concorrência pronta na linguagem, servidor HTTP na biblioteca padrão e um bin�
 
 **Teve algum problema com a linguagem?**
 A release falhou no macOS porque o Go 1.22 já tá fora de suporte e não roda no macOS novo. O `go` no go.mod é só a versão mínima, então a gente passou a compilar com o Go 1.27 e manteve o 1.22 como mínimo.
+
+**Acharam bug testando?**
+Sim, dois bons pra falar de Go:
+- Ordem dos `defer`: eles rodam do último pro primeiro. O `defer` que diminuía o contador de uploads ativos foi registrado antes do que publica o evento final, então rodava depois. O evento saía com o upload ainda contado como ativo, e um teste falhava de vez em quando. A correção foi diminuir o contador dentro do mesmo `defer`, antes de publicar.
+- Relógio monotônico: o `-ttl` usava `context.WithDeadline`, que conta o tempo pelo relógio monotônico, e esse relógio para quando o notebook suspende. O link continuava valendo depois do horário mostrado. Agora a gente confere o relógio de parede a cada segundo (`time.Now().Round(0)` tira a leitura monotônica).
+
+**O celular Android achava o `qrdrop.local`?**
+No começo não. O Android pergunta pelo nome de uma porta qualquer, e o mDNS só respondia no grupo multicast, onde ele não escuta. Agora responde direto pra quem perguntou. Mas o Chrome tenta abrir `.local` em https, então na prática o QR com o IP é o caminho.

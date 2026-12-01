@@ -257,8 +257,47 @@ CGO_ENABLED=0 GOOS=darwin  GOARCH=arm64 go build -o dist/qrdrop-darwin-arm64    
 
 ## 5. Pontos fracos e críticas (recomendado)
 
-Uma análise honesta vale mais que propaganda.
-- [ ] Verbosidade do tratamento de erro
-- [ ] Generics tardios e limitados
-- [ ] Garbage collector (latência) vs. Rust/C
-- [ ] Ausência de enums ricos e de tipos soma
+### 5.1 Tratamento de erro verboso
+
+No qrdrop são 57 `if err != nil` em pouco mais de 2.000 linhas de código (sem contar os testes). Na função `runReceive` do [main.go](../cmd/qrdrop/main.go) aparecem três seguidos, e todos só repassam o erro:
+
+```go
+catalog, err := share.Collect(shared)
+if err != nil {
+	return err
+}
+token, err := newToken()
+if err != nil {
+	return err
+}
+ip, err := pickIP(*ipFlag)
+if err != nil {
+	return err
+}
+```
+
+Em Java ou Python isso seria um `try/catch` só, em volta de tudo. O lado bom é que fica claro onde cada coisa pode falhar. O ruim é que o código principal fica no meio de tanto tratamento de erro que fica mais difícil de ler.
+
+### 5.2 Generics tardios
+
+Generics só chegaram no Go 1.18, em 2022, dez anos depois do Go 1.0. A gente não usou nenhum no projeto. Uma coisa que aparece no nosso código: a biblioteca padrão não tem um tipo conjunto (set). Então o hub guarda os inscritos num `map[chan Event]struct{}` ([hub.go](../internal/progress/hub.go)), usando o map só pelas chaves. Em Java seria um `HashSet` e em Python um `set`.
+
+### 5.3 Coletor de lixo
+
+O Go tem coletor de lixo, então o programador não controla quando a memória é liberada, e as pausas do coletor podem atrapalhar programas que precisam de latência muito baixa, como jogos. Em Rust e C isso não acontece, porque a memória é liberada de forma explícita ou pelo compilador. No qrdrop isso não pesou: o gargalo é a rede, e como o upload é em streaming, o heap quase não cresce nem com um arquivo de 150 MB ([grande_test.go](../internal/server/grande_test.go)).
+
+### 5.4 Falta de enum e de tipo soma
+
+O Go não tem enum de verdade nem tipo soma. Um upload pode estar em três situações: enviando, terminou com erro ou terminou certo. No `progress.Event` isso virou campos soltos:
+
+```go
+Done   bool   // terminou (com ou sem erro)
+Err    string // mensagem de erro, se houve
+SHA256 string // hash do arquivo, quando Done sem erro
+```
+
+Nada impede montar um evento que não faz sentido, como `Done: false` com `Err` preenchido. E quem lê o evento precisa lembrar a ordem certa de testar: primeiro `Done`, depois `Err` ([reporter.go](../internal/progress/reporter.go)). Em Rust daria para fazer um `enum` com três variantes, e o compilador obrigaria a tratar todas.
+
+### Por que ainda assim valeu
+
+Pro qrdrop esses pontos pesaram pouco. O que a gente mais precisava (várias conexões ao mesmo tempo, servidor HTTP sem framework, um binário só para cada sistema) o Go entrega pronto. Os problemas acima aparecem mais em projetos grandes ou com requisitos de desempenho bem mais apertados.

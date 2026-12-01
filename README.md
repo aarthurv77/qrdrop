@@ -42,6 +42,7 @@ qrdrop -dir ~/Fotos -port 9000
 qrdrop -max-size 2GB -ttl 30m  # limite por arquivo e link que expira em 30 min
 qrdrop -share slides.pdf -share ~/Musicas   # o celular também pode BAIXAR esses arquivos
 qrdrop -ip 192.168.0.12        # força o IP do QR (quando o PC tem várias redes)
+qrdrop -browser                # abre o QR grande no navegador (bom pra projetor)
 
 # de outro PC, pelo terminal: envia vários arquivos em paralelo
 qrdrop send "http://192.168.0.12:8080/?t=TOKEN" video.mp4 fotos/*.jpg

@@ -2,61 +2,25 @@
 
 Tempo total: uns 10 min (ajustar quando o professor confirmar o tempo). Cada um fala do que fez, mas todo mundo tem que conseguir responder pergunta sobre qualquer parte. Ver as perguntas prováveis no fim.
 
+Cada um fala uma vez só, num trecho seguido. A ordem é a mesma do vídeo.
+
 | # | Parte | Tempo | Quem |
 |---|---|---|---|
-| 1 | Abertura: o problema e a ideia | 0:45 | Arthur |
-| 2 | Histórico e versão do Go | 1:00 | Antonio |
-| 3 | Domínio, usuário e premissas do Go | 1:45 | Gabriel |
+| 1 | Abertura e arquitetura | 1:30 | Arthur |
+| 2 | Demo ao vivo | 1:45 | Antonio |
+| 3 | Histórico, domínio e premissas do Go | 2:30 | Gabriel |
 | 4 | Construtores e exemplos do nosso código | 2:00 | Gustavo |
-| 5 | Arquitetura e concorrência | 1:15 | Antonio |
-| 6 | Pontos fracos do Go | 1:00 | Arthur |
-| 7 | Demo ao vivo | 1:45 | Hendrick |
-| 8 | Fechamento | 0:30 | Arthur |
+| 5 | Pontos fracos e fechamento | 1:30 | Hendrick |
 
-## 1. Abertura (Arthur, 0:45)
+## 1. Abertura e arquitetura (Arthur, 1:30)
 
 - Passar foto do celular pro PC hoje: cabo, WhatsApp (comprime a imagem) ou nuvem (manda pra fora um arquivo que tá do lado).
 - O qrdrop roda no PC, mostra um QR code, o celular abre no navegador e manda os arquivos direto pela rede de casa. Não instala nada no celular.
-- Mostrar: o diagrama do README.
+- Por dentro: servidor só com `net/http`. Cada envio roda numa goroutine e é gravado em streaming, sem carregar o arquivo inteiro na memória. O progresso vai por um channel até o hub, que repassa pro celular.
+- Segurança: token de 128 bits no link, nomes de arquivo limpos, limite de envios ao mesmo tempo e Ctrl+C que espera os envios terminarem.
+- Mostrar: o diagrama do README e o diagrama de concorrência do docs/arquitetura.md.
 
-## 2. Histórico e versão (Antonio, 1:00)
-
-- Criado no Google em 2007 por Robert Griesemer, Rob Pike e Ken Thompson.
-- Motivo: build lento de C++ e dificuldade de escrever servidor concorrente.
-- 2009 anúncio público, 2012 Go 1.0 (promessa de compatibilidade), módulos a partir do 1.11, generics no 1.18.
-- No projeto: `go 1.22` no go.mod. É a versão mínima. Foi a partir dela que o `ServeMux` aceita rota com método, tipo `"POST /upload"`, que a gente usa.
-- Base: docs/analise-go.md §1.
-
-## 3. Domínio, usuário e premissas (Gabriel, 1:45)
-
-- Domínio: servidores, ferramentas de rede e de linha de comando (Docker, Kubernetes).
-- Premissas e onde aparecem no qrdrop: simplicidade, concorrência com goroutines e channels, composição com interfaces, erros explícitos, binário único.
-- Ligar com legibilidade, facilidade de escrita, confiabilidade e custo.
-- Base: docs/analise-go.md §2.
-
-## 4. Construtores e exemplos (Gustavo, 2:00)
-
-- Mostrar no editor os 5 exemplos da §4: `progressWriter` (interface implícita), `Hub.Run` (`select` sem mutex), `save` (`defer` e retorno nomeado), `requireToken` (closure) e `//go:embed` com compilação cruzada.
-- Um exemplo por vez, uma frase sobre cada.
-
-## 5. Arquitetura e concorrência (Antonio, 1:15)
-
-- Cada requisição roda na própria goroutine (vem do `net/http`).
-- Upload em streaming: lê da rede e grava no disco em pedaços, não carrega o arquivo inteiro na memória.
-- O progresso vai por um channel pra uma goroutine (o hub), que repassa pro celular por SSE.
-- mDNS: o PC também atende como `qrdrop.local`.
-- Mostrar: o diagrama de concorrência do docs/arquitetura.md.
-
-## 6. Pontos fracos (Arthur, 1:00)
-
-- Erro verboso: 57 `if err != nil` no código. Fica claro onde falha, mas polui a leitura.
-- Generics chegaram tarde (2022). Não tem set na biblioteca padrão, então o hub usa `map[chan Event]struct{}`.
-- Coletor de lixo: não serve pra quem precisa de latência muito baixa. Pra gente não pesou, o gargalo é a rede.
-- Sem enum nem tipo soma: o estado do upload virou `Done`, `Err` e `SHA256` soltos no `Event`.
-- Fechar com: pro qrdrop isso pesou pouco.
-- Base: docs/analise-go.md §5.
-
-## 7. Demo ao vivo (Hendrick, 1:45)
+## 2. Demo ao vivo (Antonio, 1:45)
 
 1. Rodar `qrdrop -browser -share exemplo.pdf` no PC. O `-browser` abre o QR grande no navegador, que é o que vai no projetor.
 2. Escanear o QR com o celular.
@@ -67,10 +31,30 @@ Tempo total: uns 10 min (ajustar quando o professor confirmar o tempo). Cada um 
 
 Plano B: se o Wi-Fi da sala isolar os aparelhos, usar o roteador do celular. Se nada funcionar, passar o trecho da demo do vídeo.
 
-## 8. Fechamento (Arthur, 0:30)
+## 3. Histórico, domínio e premissas (Gabriel, 2:30)
 
-- Site, release com os binários e repositório no GitHub.
-- Agradecer.
+- Criado no Google em 2007 por Robert Griesemer, Rob Pike e Ken Thompson, por causa do build lento de C++ e da dificuldade de escrever servidor concorrente.
+- 2009 anúncio público, 2012 Go 1.0 (promessa de compatibilidade), módulos a partir do 1.11, generics no 1.18.
+- No projeto: `go 1.22` no go.mod. É a versão mínima. Foi a partir dela que o `ServeMux` aceita rota com método, tipo `"POST /upload"`, que a gente usa.
+- Domínio: servidores, ferramentas de rede e de linha de comando (Docker, Kubernetes).
+- Premissas e onde aparecem no qrdrop: simplicidade, concorrência com goroutines e channels, composição com interfaces, erros explícitos, binário único.
+- Ligar com legibilidade, facilidade de escrita, confiabilidade e custo.
+- Base: docs/analise-go.md §1 e §2.
+
+## 4. Construtores e exemplos (Gustavo, 2:00)
+
+- Mostrar no editor os 5 exemplos da §4: `progressWriter` (interface implícita), `Hub.Run` (`select` sem mutex), `save` (`defer` e retorno nomeado), `requireToken` (closure) e `//go:embed` com compilação cruzada.
+- Um exemplo por vez, uma frase sobre cada.
+
+## 5. Pontos fracos e fechamento (Hendrick, 1:30)
+
+- Erro verboso: 57 `if err != nil` no código. Fica claro onde falha, mas polui a leitura.
+- Generics chegaram tarde (2022). Não tem set na biblioteca padrão, então o hub usa `map[chan Event]struct{}`.
+- Coletor de lixo: não serve pra quem precisa de latência muito baixa. Pra gente não pesou, o gargalo é a rede.
+- Sem enum nem tipo soma: o estado do upload virou `Done`, `Err` e `SHA256` soltos no `Event`.
+- Pro qrdrop isso pesou pouco.
+- Fechar mostrando o site, a release com os binários e o repositório. Agradecer.
+- Base: docs/analise-go.md §5.
 
 ## Antes de apresentar
 

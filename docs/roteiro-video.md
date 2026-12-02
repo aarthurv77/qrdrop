@@ -2,18 +2,19 @@
 
 > **Regra eliminatória (planilha):** a duração final do vídeo deve ser **≤ 10:00** e **todos os 5 integrantes** precisam aparecer/falar. Este roteiro soma **09:30** para deixar **30 segundos de margem** na edição.
 
+Cada integrante fala uma vez só, num trecho seguido. Assim cada um grava a sua parte num arquivo e a edição só junta os 5 na ordem.
+
+A ordem conta uma história: o problema e como o qrdrop funciona, ele funcionando de verdade, por que Go, como a linguagem aparece no código e onde ela pesa.
+
 ## Divisão de tempo e falas
 
-| Bloco | Tempo | Duração | Responsável | Conteúdo |
+| Bloco | Tempo | Duração | Quem | Conteúdo |
 |---|---|---|---|---|
-| 1. Abertura e problema | 00:00 – 00:45 | 0:45 | **Artur** | Apresentação do grupo, disciplina (CIC0093 – UnB 2026/2) e o problema que o `qrdrop` resolve (transferência local sem cabo, WhatsApp ou nuvem). |
-| 2. Histórico e versão do Go | 00:45 – 01:45 | 1:00 | **Antonio** | Origem no Google (2007), motivação (builds lentos de C++, concorrência), marcos (Go 1.0, módulos, generics, Go 1.22 usada em `go.mod`). |
-| 3. Domínio, premissas e Sebesta | 01:45 – 03:15 | 1:30 | **Gabriel** | Domínio (servidores de rede e CLIs), usuário característico, premissas de projeto ligadas ao código (simplicidade, CSP, composição, erros explícitos, binário único) e critérios de Sebesta (legibilidade, facilidade de escrita, confiabilidade, custo). |
-| 4. Construtores e exemplos do código | 03:15 – 05:15 | 2:00 | **Gustavo** e **Hendrick** | Trechos reais do repositório ligados às aulas 05, 07, 08 e 09: `progressWriter` (`io.MultiWriter`), `Hub.Run` (`select` sem mutex), `save` (`defer` + retorno nomeado + `errors.Is`/`As`), `requireToken` (closure + `crypto/subtle`) e `//go:embed` + compilação cruzada (`CGO_ENABLED=0`). |
-| 5. Pontos fracos e críticas | 05:15 – 05:45 | 0:30 | **Antonio** | Análise crítica: verbosidade de `if err != nil`, generics limitados em relação a Rust/C++, latência de *garbage collector* e ausência de *sum types* nativos. |
-| 6. Arquitetura do `qrdrop` | 05:45 – 06:45 | 1:00 | **Artur** e **Gabriel** | Diagrama do fluxo (servidor `net/http`, streaming com `multipart.Reader`, canal → Hub → SSE + `Reporter`, descoberta na rede, `embed.FS` e saída segura com `storage.SafeName`). |
-| 7. Demo gravada (PC + celular) | 06:45 – 09:05 | 2:20 | **Hendrick** e **Gustavo** | Tela dividida (terminal do PC + tela do celular): rodar `qrdrop -share`, escanear o QR, enviar 3 fotos em paralelo vendo barras SSE no celular e linhas no PC, baixar arquivo compartilhado no celular, rodar `qrdrop send` conferindo SHA-256, e encerrar com `Ctrl+C` mostrando o resumo. |
-| 8. Encerramento | 09:05 – 09:30 | 0:25 | **Artur** | Resumo dos aprendizados sobre Go, link para o repositório/site no GitHub Pages e despedida. |
+| 1. Abertura e arquitetura | 00:00 – 01:30 | 1:30 | **Arthur** | O problema, como o qrdrop resolve, os pacotes do projeto e a segurança. |
+| 2. Demo (PC + celular) | 01:30 – 03:30 | 2:00 | **Antonio** | O qrdrop rodando: QR, fotos em paralelo, texto, download e resumo no Ctrl+C. |
+| 3. Histórico, domínio e premissas | 03:30 – 06:00 | 2:30 | **Gabriel** | De onde o Go veio, a versão usada, para que serve e as premissas de projeto ligadas aos critérios de Sebesta. |
+| 4. Construtores no nosso código | 06:00 – 08:00 | 2:00 | **Gustavo** | Os 5 exemplos da §4 de `docs/analise-go.md`, mostrados no editor. |
+| 5. Pontos fracos e encerramento | 08:00 – 09:30 | 1:30 | **Hendrick** | As críticas da §5 e o fechamento com site, release e repositório. |
 
 **Total planejado:** **09:30** (máximo permitido: **10:00**).
 
@@ -21,45 +22,48 @@
 
 ## Roteiro detalhado por bloco
 
-### Bloco 1 — Abertura e problema (00:00 – 00:45) — Artur
-- Mostrar o slide/tela inicial com o nome do projeto (`qrdrop`) e o diagrama do `README.md`.
-- Explicar em uma frase: *"Para passar fotos do celular para o PC hoje acabamos usando cabo, WhatsApp ou nuvem. O `qrdrop` sobe um servidor local no terminal, gera um QR code e transfere tudo direto pelo Wi-Fi, sem instalar app no celular."*
+### Bloco 1 — Abertura e arquitetura (00:00 – 01:30) — Arthur
+- **Abertura (0:45):** mostrar o diagrama do `README.md`. Passar foto do celular pro PC hoje é cabo, WhatsApp (comprime a imagem) ou nuvem (manda pra fora um arquivo que tá do lado). O qrdrop roda no PC, mostra um QR code, e o celular manda os arquivos direto pelo Wi-Fi, só com o navegador.
+- **Arquitetura (0:45):** mostrar a árvore de pacotes no editor (`cmd/qrdrop`, `internal/server`, `progress`, `client`, `storage`, `share`, `netutil`, `mdns`, `web`) e o diagrama de concorrência do `docs/arquitetura.md`.
+  - Servidor só com `net/http`, sem framework. Cada envio numa goroutine, gravado em streaming. O progresso vai por channel até o hub, que repassa pro celular.
+  - Segurança: token de 128 bits comparado em tempo constante (`crypto/subtle`), nomes de arquivo limpos (sem `../`), limite de envios ao mesmo tempo e Ctrl+C que espera os envios terminarem.
 
-### Bloco 2 — Histórico e versão do Go (00:45 – 01:45) — Antonio
-- Referenciar `docs/analise-go.md` §1 e `go.mod` (`go 1.22`).
-- Destacar: criada em 2007 no Google por Robert Griesemer, Rob Pike e Ken Thompson para combater builds lentos em C++ e complexidade de concorrência em servidores; anúncio em 2009; Go 1.0 e compatibilidade em 2012; módulos (1.11–1.16); generics (1.18); Go 1.22 (roteamento por método/parâmetro no `net/http.ServeMux`).
+### Bloco 2 — Demo (01:30 – 03:30) — Antonio
+- **Setup:** celular e notebook na mesma rede (de preferência o roteador do celular). Liberar a porta no firewall (`sudo ufw allow 8080/tcp` no Ubuntu). Fonte do terminal grande.
+- **Gravação (tela do PC + tela do celular):**
+  1. Rodar `qrdrop -browser -share exemplo.pdf`. O QR aparece no terminal e grande no navegador.
+  2. Escanear o QR com o celular.
+  3. Mandar 3 fotos da galeria de uma vez: barras subindo no celular, linhas chegando no terminal com o SHA-256.
+  4. Colar um link na caixa de texto e enviar: chega no PC como `texto-....txt`.
+  5. Baixar o `exemplo.pdf` no celular.
+  6. Ctrl+C e mostrar o resumo.
+- Se sobrar tempo: `qrdrop send "<URL>" arquivo.bin` de outro terminal, mostrando a conferência do SHA-256.
 
-### Bloco 3 — Domínio, premissas e critérios de Sebesta (01:45 – 03:15) — Gabriel
-- Referenciar `docs/analise-go.md` §2.
-- Mostrar na tela a tabela **premissa → trecho do código**:
-  - Concorrência CSP: `Hub.Run` (`internal/progress/hub.go`) sem mutex, só `select` + channels.
-  - Interfaces implícitas: `progressWriter` (`internal/server/upload.go`) como `io.Writer`.
-  - Erros explícitos e `defer`: `save` (`internal/server/upload.go`) e `storage.Create` (`O_CREATE|O_EXCL`).
-  - Ligar brevemente aos 4 critérios de Sebesta (legibilidade, facilidade de escrita, confiabilidade, custo).
+### Bloco 3 — Histórico, domínio e premissas (03:30 – 06:00) — Gabriel
+- **Histórico e versão (0:45):** `docs/analise-go.md` §1 e o `go.mod`. Criado no Google em 2007 (Griesemer, Pike e Thompson) por causa do build lento de C++ e da dificuldade de escrever servidor concorrente. 2009 anúncio, 2012 Go 1.0, módulos no 1.11, generics no 1.18. O projeto pede `go 1.22`, que é quando o `ServeMux` passou a aceitar rota com método (`"POST /upload"`).
+- **Domínio e premissas (1:45):** `docs/analise-go.md` §2. Domínio: servidores e ferramentas de rede e de linha de comando. Premissas e onde aparecem no qrdrop:
+  - Concorrência com goroutines e channels: `Hub.Run` (`internal/progress/hub.go`).
+  - Interfaces implícitas: `progressWriter` (`internal/server/upload.go`).
+  - Erros explícitos e `defer`: `save` e `storage.Create` (`O_CREATE|O_EXCL`).
+  - Binário único.
+  - Ligar com legibilidade, facilidade de escrita, confiabilidade e custo.
 
-### Bloco 4 — Construtores da linguagem no nosso código (03:15 – 05:15) — Gustavo e Hendrick
-- **Gustavo (1:00):** mostrar no editor os exemplos 1 e 2 (`progressWriter` com `io.MultiWriter` para aula 07 de abstração; `Hub.Run` com `select` e `drain` para aula 08 de controle de sequência e modelo CSP). Mencionar os testes com `-race` e fuzzing (`FuzzSafeName`).
-- **Hendrick (1:00):** mostrar os exemplos 3, 4 e 5 (`save` com `defer` em ordem LIFO e retorno nomeado; `requireToken` como closure de alta ordem para aula 09; `//go:embed` e `//go:build windows` + `scripts/build.sh` com `CGO_ENABLED=0` para aula 05 de tradução).
+### Bloco 4 — Construtores no nosso código (06:00 – 08:00) — Gustavo
+- Mostrar no editor os 5 exemplos da §4, uma frase sobre cada:
+  1. `progressWriter` com `io.MultiWriter` (interface implícita).
+  2. `Hub.Run` com `select`, sem mutex.
+  3. `save` com `defer` (ordem inversa) e retorno nomeado.
+  4. `requireToken`, uma closure que embrulha o handler.
+  5. `//go:embed` e compilação cruzada com `CGO_ENABLED=0`.
+- Fechar citando os testes com `-race` e o fuzzing do `FuzzSafeName`.
 
-### Bloco 5 — Críticas e limitações de Go (05:15 – 05:45) — Antonio
-- Pontos francos (`docs/analise-go.md` §5): repetição de `if err != nil`, falta de tipos soma/*enums* ricos para modelar estados fechados, *generics* mais restritos e presença de *garbage collector* (menor previsibilidade de latência que Rust/C).
-
-### Bloco 6 — Arquitetura (05:45 – 06:45) — Artur e Gabriel
-- Mostrar `docs/arquitetura.md` e a árvore de pacotes (`cmd/qrdrop`, `internal/server`, `internal/progress`, `internal/client`, `internal/storage`, `internal/share`, `internal/netutil`, `web`).
-- Destacar segurança e robustez: token de 128 bits (`crypto/subtle`), nomes seguros contra *path traversal* e caracteres Bidi, semáforo de uploads (`s.slots`) e encerramento gracioso.
-
-### Bloco 7 — Demo ao vivo (06:45 – 09:05) — Hendrick e Gustavo
-- **Setup:** celular e notebook na mesma rede (preferir roteador do celular caso o Wi-Fi bloqueie comunicação entre clientes).
-- **Sequência de gravação (tela do PC à esquerda, espelhamento do celular à direita):**
-  1. Rodar `qrdrop -dir ./demo -share ./exemplo.pdf` no terminal do PC.
-  2. Mostrar a câmera do celular lendo o QR code impresso no terminal e abrindo a página mobile.
-  3. Selecionar 3 fotos no celular: mostrar as barras de progresso subindo em paralelo no navegador e as linhas `recebendo` / `OK` com velocidade e SHA-256 aparecendo no terminal.
-  4. Na seção "Baixar do computador" do celular, baixar `exemplo.pdf` (`-share`).
-  5. Em outro terminal (ou segunda aba), rodar `qrdrop send "<URL>" arquivo.bin`, mostrando a barra de progresso no terminal e a verificação de SHA-256.
-  6. Apertar `Ctrl+C` no receptor e mostrar o resumo final (`Resumo: N arquivo(s) recebido(s)...`).
-
-### Bloco 8 — Encerramento (09:05 – 09:30) — Artur
-- Mostrar o site do projeto no GitHub Pages e o repositório com os testes passando.
+### Bloco 5 — Pontos fracos e encerramento (08:00 – 09:30) — Hendrick
+- **Pontos fracos (1:00):** `docs/analise-go.md` §5.
+  - Erro verboso: 57 `if err != nil` no código.
+  - Generics chegaram tarde: sem set na biblioteca padrão, o hub usa `map[chan Event]struct{}`.
+  - Coletor de lixo: ruim pra latência muito baixa, mas aqui o gargalo é a rede.
+  - Sem enum nem tipo soma: o estado do upload virou `Done`, `Err` e `SHA256` soltos no `Event`.
+- **Encerramento (0:30):** mostrar o site no GitHub Pages, clicar em "Baixar última versão" (release com os binários) e a aba Actions com os testes passando. Despedida.
 
 ---
 

@@ -12,8 +12,8 @@ A ordem conta uma história: o problema e como o qrdrop funciona, ele funcionand
 |---|---|---|---|---|
 | 1. Abertura e arquitetura | 00:00 – 01:30 | 1:30 | **Arthur** | O problema, como o qrdrop resolve, os pacotes do projeto e a segurança. |
 | 2. Demo (PC + celular) | 01:30 – 03:30 | 2:00 | **Antonio** | O qrdrop rodando: QR, fotos em paralelo, texto, download e resumo no Ctrl+C. |
-| 3. Histórico, domínio e premissas | 03:30 – 06:00 | 2:30 | **Gabriel** | De onde o Go veio, a versão usada, para que serve e as premissas de projeto ligadas aos critérios de Sebesta. |
-| 4. Construtores no nosso código | 06:00 – 08:00 | 2:00 | **Gustavo** | Os 5 exemplos da §4 de `docs/analise-go.md`, mostrados no editor. |
+| 3. Histórico, domínio e premissas | 03:30 – 06:00 | 2:30 | **Gabriel** | De onde o Go veio, a versão usada, o domínio, o usuário característico e as premissas de projeto ligadas aos critérios de Sebesta. |
+| 4. Construtores no nosso código | 06:00 – 08:00 | 2:00 | **Gustavo** | Os construtores da §3 de `docs/analise-go.md` e os 5 exemplos da §4, mostrados no editor. |
 | 5. Pontos fracos e encerramento | 08:00 – 09:30 | 1:30 | **Hendrick** | As críticas da §5 e o fechamento com site, release e repositório. |
 
 **Total planejado:** **09:30** (máximo permitido: **10:00**).
@@ -41,7 +41,10 @@ A ordem conta uma história: o problema e como o qrdrop funciona, ele funcionand
 
 ### Bloco 3 — Histórico, domínio e premissas (03:30 – 06:00) — Gabriel
 - **Histórico e versão (0:45):** `docs/analise-go.md` §1 e o `go.mod`. Criado no Google em 2007 (Griesemer, Pike e Thompson) por causa do build lento de C++ e da dificuldade de escrever servidor concorrente. 2009 anúncio, 2012 Go 1.0, módulos no 1.11, generics no 1.18. O projeto pede `go 1.22`, que é quando o `ServeMux` passou a aceitar rota com método (`"POST /upload"`).
-- **Domínio e premissas (1:45):** `docs/analise-go.md` §2. Domínio: servidores e ferramentas de rede e de linha de comando. Premissas e onde aparecem no qrdrop:
+- **Domínio, usuário e premissas (1:45):** `docs/analise-go.md` §2.
+  - Domínio: servidores e ferramentas de rede e de linha de comando (Docker, Kubernetes).
+  - Usuário característico: equipes que mantêm serviços de rede por muito tempo e precisam ler código dos outros rápido, compilar rápido e instalar fácil.
+- Premissas e onde aparecem no qrdrop:
   - Concorrência com goroutines e channels: `Hub.Run` (`internal/progress/hub.go`).
   - Interfaces implícitas: `progressWriter` (`internal/server/upload.go`).
   - Erros explícitos e `defer`: `save` e `storage.Create` (`O_CREATE|O_EXCL`).
@@ -49,7 +52,8 @@ A ordem conta uma história: o problema e como o qrdrop funciona, ele funcionand
   - Ligar com legibilidade, facilidade de escrita, confiabilidade e custo.
 
 ### Bloco 4 — Construtores no nosso código (06:00 – 08:00) — Gustavo
-- Mostrar no editor os 5 exemplos da §4, uma frase sobre cada:
+- **Construtores (0:30):** mostrar a tabela da §3 e passar pelas linhas: tipos (struct, slice, map), declarações (`:=`, `const`), controle (`for` único, `switch`, `select`), funções com vários retornos e closures, `defer`, interfaces implícitas, goroutines e channels, erros como valores e pacotes (maiúscula exporta, `internal/` esconde).
+- **Exemplos (1:30):** mostrar no editor os 5 exemplos da §4, uma frase sobre cada:
   1. `progressWriter` com `io.MultiWriter` (interface implícita).
   2. `Hub.Run` com `select`, sem mutex.
   3. `save` com `defer` (ordem inversa) e retorno nomeado.
@@ -64,6 +68,23 @@ A ordem conta uma história: o problema e como o qrdrop funciona, ele funcionand
   - Coletor de lixo: ruim pra latência muito baixa, mas aqui o gargalo é a rede.
   - Sem enum nem tipo soma: o estado do upload virou `Done`, `Err` e `SHA256` soltos no `Event`.
 - **Encerramento (0:30):** mostrar o site no GitHub Pages, clicar em "Baixar última versão" (release com os binários) e a aba Actions com os testes passando. Despedida.
+
+---
+
+## Critérios da planilha e onde aparecem
+
+| Critério (peso) | Onde aparece no vídeo |
+|---|---|
+| Duração ≤ 10 min (0,5) | Roteiro soma 9:30 |
+| Histórico e versão (0,5) | Bloco 3, Gabriel |
+| Domínio, usuário e premissas (1,5) | Bloco 3, Gabriel |
+| Construtores da linguagem (1,0) | Bloco 4, Gustavo (tabela da §3) |
+| Exemplos de código do grupo (1,0) | Bloco 4, Gustavo (§4) |
+| Complexidade do projeto (1,0) | Bloco 1 (arquitetura) e Bloco 2 (demo) |
+| Corretude do projeto (1,5) | Bloco 2 (demo), Bloco 4 (`-race`, fuzzing) e Bloco 5 (testes verdes no Actions) |
+| Qualidade do vídeo (0,5) | Checklist abaixo |
+| Apresentação, nota individual (1,5) | Os 5 falam, cada um num bloco |
+| Site (1,0) | Bloco 5, Hendrick |
 
 ---
 

@@ -37,13 +37,15 @@ Plano B: se o Wi-Fi da sala isolar os aparelhos, usar o roteador do celular. Se 
 - 2009 anúncio público, 2012 Go 1.0 (promessa de compatibilidade), módulos a partir do 1.11, generics no 1.18.
 - No projeto: `go 1.22` no go.mod. É a versão mínima. Foi a partir dela que o `ServeMux` aceita rota com método, tipo `"POST /upload"`, que a gente usa.
 - Domínio: servidores, ferramentas de rede e de linha de comando (Docker, Kubernetes).
+- Usuário característico: equipes que mantêm serviços de rede por muito tempo e precisam ler código dos outros rápido, compilar rápido e instalar fácil.
 - Premissas e onde aparecem no qrdrop: simplicidade, concorrência com goroutines e channels, composição com interfaces, erros explícitos, binário único.
 - Ligar com legibilidade, facilidade de escrita, confiabilidade e custo.
 - Base: docs/analise-go.md §1 e §2.
 
 ## 4. Construtores e exemplos (Gustavo, 2:00)
 
-- Mostrar no editor os 5 exemplos da §4: `progressWriter` (interface implícita), `Hub.Run` (`select` sem mutex), `save` (`defer` e retorno nomeado), `requireToken` (closure) e `//go:embed` com compilação cruzada.
+- Começar pela tabela de construtores da §3 (30 s), falando com estas palavras os quatro que a planilha pede: tipos de dados, declarações, comandos e funções. Se der tempo, `defer`, interfaces, goroutines e channels.
+- Depois, mostrar no editor os 5 exemplos da §4: `progressWriter` (interface implícita), `Hub.Run` (`select` sem mutex), `save` (`defer` e retorno nomeado), `requireToken` (closure) e `//go:embed` com compilação cruzada.
 - Um exemplo por vez, uma frase sobre cada.
 
 ## 5. Pontos fracos e fechamento (Hendrick, 1:30)

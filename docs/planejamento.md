@@ -7,10 +7,10 @@
 | Duração do vídeo ≤ 10 min | 0,5 | Roteiro cronometrado | Análise/vídeo |
 | Histórico e versão da linguagem | 0,5 | `docs/analise-go.md` §1 | Análise/vídeo |
 | Domínio, usuário e premissas de projeto | 1,5 | `docs/analise-go.md` §2, ligando premissas ao código | Análise/vídeo + todos |
-| Construtores da linguagem | 1,0 | `docs/analise-go.md` §3 | Todos (cada um escreve sobre seu código) |
+| Construtores (tipos de dados, declarações, comandos, funções) | 1,0 | `docs/analise-go.md` §3 | Todos (cada um escreve sobre seu código) |
 | Exemplos de código do grupo | 1,0 | Trechos reais do repo | Todos |
 | Complexidade do projeto | 1,0 | Camada 2 completa | Devs |
-| Corretude do projeto | 1,5 | Testes, tratamento de erro, demo ao vivo | Devs |
+| Corretude do projeto | 1,0 | Testes, tratamento de erro, demo ao vivo | Devs |
 | Qualidade do vídeo | 0,5 | Áudio limpo, demo gravada | Análise/vídeo |
 | Apresentação (**nota individual**) | 1,5 | Todos falam e todos entendem o código | Todos |
 | Site | 1,0 | GitHub Pages | Build/site |

@@ -52,7 +52,7 @@ A ordem conta uma história: o problema e como o qrdrop funciona, ele funcionand
   - Ligar com legibilidade, facilidade de escrita, confiabilidade e custo.
 
 ### Bloco 4 — Construtores no nosso código (06:00 – 08:00) — Gustavo
-- **Construtores (0:30):** mostrar a tabela da §3 e passar pelas linhas: tipos (struct, slice, map), declarações (`:=`, `const`), controle (`for` único, `switch`, `select`), funções com vários retornos e closures, `defer`, interfaces implícitas, goroutines e channels, erros como valores e pacotes (maiúscula exporta, `internal/` esconde).
+- **Construtores (0:30):** mostrar a tabela da §3 e falar, com estas palavras, os quatro que a planilha pede: **tipos de dados** (struct, slice, map), **declarações** (`:=`, `const`), **comandos** (`for` único, `switch`, `select`) e **funções** (vários retornos, closures). Se der tempo, citar também `defer`, interfaces implícitas, goroutines e channels.
 - **Exemplos (1:30):** mostrar no editor os 5 exemplos da §4, uma frase sobre cada:
   1. `progressWriter` com `io.MultiWriter` (interface implícita).
   2. `Hub.Run` com `select`, sem mutex.
@@ -78,12 +78,12 @@ A ordem conta uma história: o problema e como o qrdrop funciona, ele funcionand
 | Duração ≤ 10 min (0,5) | Roteiro soma 9:30 |
 | Histórico e versão (0,5) | Bloco 3, Gabriel |
 | Domínio, usuário e premissas (1,5) | Bloco 3, Gabriel |
-| Construtores da linguagem (1,0) | Bloco 4, Gustavo (tabela da §3) |
+| Construtores: tipos de dados, declarações, comandos, funções (1,0) | Bloco 4, Gustavo (tabela da §3) |
 | Exemplos de código do grupo (1,0) | Bloco 4, Gustavo (§4) |
 | Complexidade do projeto (1,0) | Bloco 1 (arquitetura) e Bloco 2 (demo) |
-| Corretude do projeto (1,5) | Bloco 2 (demo), Bloco 4 (`-race`, fuzzing) e Bloco 5 (testes verdes no Actions) |
+| Corretude do projeto (1,0) | Bloco 2 (demo), Bloco 4 (`-race`, fuzzing) e Bloco 5 (testes verdes no Actions) |
 | Qualidade do vídeo (0,5) | Checklist abaixo |
-| Apresentação, nota individual (1,5) | Os 5 falam, cada um num bloco |
+| Apresentação, nota individual (1,0) | Os 5 falam, cada um num bloco |
 | Site (1,0) | Bloco 5, Hendrick |
 
 ---

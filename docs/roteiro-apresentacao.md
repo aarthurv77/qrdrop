@@ -44,7 +44,7 @@ Plano B: se o Wi-Fi da sala isolar os aparelhos, usar o roteador do celular. Se 
 
 ## 4. Construtores e exemplos (Gustavo, 2:00)
 
-- Começar pela tabela de construtores da §3 (30 s): tipos, declarações, controle, funções, `defer`, interfaces, goroutines e channels, erros e pacotes.
+- Começar pela tabela de construtores da §3 (30 s), falando com estas palavras os quatro que a planilha pede: tipos de dados, declarações, comandos e funções. Se der tempo, `defer`, interfaces, goroutines e channels.
 - Depois, mostrar no editor os 5 exemplos da §4: `progressWriter` (interface implícita), `Hub.Run` (`select` sem mutex), `save` (`defer` e retorno nomeado), `requireToken` (closure) e `//go:embed` com compilação cruzada.
 - Um exemplo por vez, uma frase sobre cada.
 
